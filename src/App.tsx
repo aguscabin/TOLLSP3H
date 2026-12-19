@@ -732,6 +732,10 @@ export default function App() {
       ? new URLSearchParams(window.location.search).get('form')?.trim() || null
       : null;
 
+  useEffect(() => {
+    document.title = publicFormToken ? 'Form Data Calon Pelaku Usaha' : 'TOOLS P3H';
+  }, [publicFormToken]);
+
   return (
     <ErrorBoundary>
       {publicFormToken ? (

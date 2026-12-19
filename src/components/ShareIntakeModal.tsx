@@ -174,9 +174,8 @@ export function ShareIntakeModal({
     if (!shareUrl || typeof navigator === 'undefined' || !navigator.share) return;
     try {
       await navigator.share({
-        title: 'Formulir Data Calon Pelaku Usaha — TOOLS P3H',
+        title: 'Form Data Calon Pelaku Usaha',
         text: buildWaInviteText(),
-        url: shareUrl,
       });
     } catch {
       // User cancelled native share sheet
