@@ -1,0 +1,6 @@
+{
+  "name": "TTOOLS P3H",
+  "description": "Workbook kerja terintegrasi P3H (Pendamping Proses Produk Halal): pendataan PU, pengelolaan prospek, log aktivitas harian, rencana mingguan, dan evaluasi mingguan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

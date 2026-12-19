@@ -1,0 +1,549 @@
+{
+  "entities": {
+    "WorkbookSettings": {
+      "title": "WorkbookSettings",
+      "description": "Pengaturan periode, target SH bulanan, dan prinsip kerja untuk workbook P3H milik pengguna.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik workbook P3H"
+        },
+        "periode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Periode bulan dan tahun workbook, contoh: December 2026"
+        },
+        "targetShBulanan": {
+          "type": "number",
+          "description": "Target Sertifikat Halal bulanan (0 - 100000)"
+        },
+        "prinsipKerja": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Prinsip kerja P3H"
+        },
+        "namaP3hDefault": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama default P3H untuk pengisian otomatis Log Harian"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "periode",
+        "targetShBulanan",
+        "prinsipKerja",
+        "namaP3hDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicIntakeLink": {
+      "title": "PublicIntakeLink",
+      "description": "Token tautan formulir publik yang dibagikan P3H kepada calon Pelaku Usaha (tanpa PII).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID P3H pemilik tautan"
+        },
+        "p3hDisplayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama pendamping P3H yang ditampilkan di formulir publik"
+        },
+        "defaultArea": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Area atau wilayah kerja default untuk kiriman dari tautan ini"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Status apakah tautan formulir masih menerima kiriman calon PU"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat tautan dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat tautan terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "p3hDisplayName",
+        "defaultArea",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Prospect": {
+      "title": "Prospect",
+      "description": "Data calon dan prospek Pelaku Usaha (PU) dalam Database PU P3H.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID P3H pemilik data PU"
+        },
+        "intakeToken": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Token tautan publik opsional jika data dikirim mandiri oleh calon PU"
+        },
+        "nik": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Nomor Induk Kependudukan calon PU"
+        },
+        "namaKtp": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Nama lengkap sesuai KTP"
+        },
+        "tanggalLahir": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Tanggal lahir calon PU"
+        },
+        "alamatKtp": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Alamat lengkap sesuai KTP"
+        },
+        "kodePos": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Kode pos domisili/KTP"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Alamat email PU"
+        },
+        "noWa": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Nomor WhatsApp aktif PU"
+        },
+        "alamatUsaha": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Alamat domisili lokasi usaha"
+        },
+        "noNib": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Nomor Induk Berusaha (NIB)"
+        },
+        "noKbli": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Nomor KBLI usaha"
+        },
+        "mulaiUsaha": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Bulan dan tahun mulai usaha"
+        },
+        "modalUsaha": {
+          "type": "number",
+          "description": "Modal usaha dalam Rupiah"
+        },
+        "namaUsaha": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Nama usaha atau merek dagang"
+        },
+        "daftarProduk": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Daftar seluruh nama produk yang diajukan"
+        },
+        "namaKontak": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Nama kontak penanggung jawab jika berbeda dari pemilik KTP"
+        },
+        "areaWilayah": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Area atau wilayah kerja P3H"
+        },
+        "sudahDihubungi": {
+          "type": "string",
+          "enum": ["Belum", "Sudah"],
+          "description": "Status apakah PU sudah dihubungi"
+        },
+        "prioritas": {
+          "type": "string",
+          "enum": ["Tinggi", "Sedang", "Rendah"],
+          "description": "Tingkat prioritas prospek PU"
+        },
+        "potensiCatatan": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Potensi sertifikasi atau catatan lapangan"
+        },
+        "tindakLanjut": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Rencana tindak lanjut berikutnya"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "nik",
+        "namaKtp",
+        "tanggalLahir",
+        "alamatKtp",
+        "kodePos",
+        "email",
+        "noWa",
+        "alamatUsaha",
+        "noNib",
+        "noKbli",
+        "mulaiUsaha",
+        "modalUsaha",
+        "namaUsaha",
+        "daftarProduk",
+        "namaKontak",
+        "areaWilayah",
+        "sudahDihubungi",
+        "prioritas",
+        "potensiCatatan",
+        "tindakLanjut",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Catatan satu aktivitas harian P3H (mencari prospek, menghubungi PU, kunjungan, verifikasi, edukasi, follow up).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID P3H pemilik log"
+        },
+        "tanggal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Tanggal aktivitas (YYYY-MM-DD)"
+        },
+        "namaP3h": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Nama petugas P3H"
+        },
+        "prospectId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Referensi opsional ke dokumen prospects"
+        },
+        "namaUsahaPu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180,
+          "description": "Nama usaha atau PU terkait"
+        },
+        "namaKontakPu": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Nama atau kontak PU"
+        },
+        "area": {
+          "type": "string",
+          "maxLength": 150,
+          "description": "Area atau wilayah aktivitas"
+        },
+        "aktivitas": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Deskripsi aktivitas yang dilakukan"
+        },
+        "jenisAktivitas": {
+          "type": "string",
+          "enum": [
+            "Mencari Prospek",
+            "Menghubungi PU",
+            "Kunjungan",
+            "Verifikasi",
+            "Edukasi",
+            "Follow Up",
+            "Pendampingan Dokumen"
+          ],
+          "description": "Kategori jenis aktivitas harian"
+        },
+        "hasilStatus": {
+          "type": "string",
+          "enum": [
+            "Berminat",
+            "Proses Dokumen",
+            "Verval Selesai",
+            "Menunggu Sidang Fatwa",
+            "SH Terbit",
+            "Perlu Follow Up",
+            "Tidak Berminat"
+          ],
+          "description": "Hasil atau status dari aktivitas"
+        },
+        "kendalaCatatan": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Kendala atau catatan tambahan"
+        },
+        "shTerbit": {
+          "type": "number",
+          "description": "Jumlah SH yang benar-benar sudah terbit (0 - 1000)"
+        },
+        "rencanaTindakLanjut": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Rencana tindak lanjut berikutnya"
+        },
+        "mingguKe": {
+          "type": "number",
+          "description": "Nomor minggu (1 - 5) untuk rekapitulasi Rencana Mingguan"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "tanggal",
+        "namaP3h",
+        "prospectId",
+        "namaUsahaPu",
+        "namaKontakPu",
+        "area",
+        "aktivitas",
+        "jenisAktivitas",
+        "hasilStatus",
+        "kendalaCatatan",
+        "shTerbit",
+        "rencanaTindakLanjut",
+        "mingguKe",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeeklyPlan": {
+      "title": "WeeklyPlan",
+      "description": "Target mingguan SH dan fokus aktivitas/wilayah P3H.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID P3H pemilik rencana"
+        },
+        "mingguKe": {
+          "type": "number",
+          "description": "Urutan minggu (1 - 5)"
+        },
+        "mingguLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Label minggu, contoh: Minggu 1"
+        },
+        "periode": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Rentang tanggal periode minggu"
+        },
+        "targetSh": {
+          "type": "number",
+          "description": "Target SH pada minggu tersebut (0 - 10000)"
+        },
+        "realisasiShManual": {
+          "type": "number",
+          "description": "Penyesuaian manual realisasi SH jika ada (0 - 10000)"
+        },
+        "targetAktivitasUtama": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Target aktivitas utama minggu ini"
+        },
+        "fokusWilayahPu": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Fokus wilayah atau kelompok PU"
+        },
+        "catatanEvaluasi": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Catatan evaluasi ringkas pada rencana mingguan"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "mingguKe",
+        "mingguLabel",
+        "periode",
+        "targetSh",
+        "realisasiShManual",
+        "targetAktivitasUtama",
+        "fokusWilayahPu",
+        "catatanEvaluasi",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeeklyEvaluation": {
+      "title": "WeeklyEvaluation",
+      "description": "Evaluasi mingguan P3H mengenai hal yang berhasil, hambatan, solusi, dan komitmen minggu depan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID P3H pemilik evaluasi"
+        },
+        "mingguTanggal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Label minggu atau tanggal evaluasi"
+        },
+        "apaYangBerhasil": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Apa yang berhasil dicapai minggu ini"
+        },
+        "apaYangBelumBerhasil": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Apa yang belum berhasil dicapai"
+        },
+        "hambatanUtama": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Hambatan utama yang dihadapi"
+        },
+        "perbaikanSolusi": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Perbaikan atau solusi yang direncanakan"
+        },
+        "komitmenMingguDepan": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Komitmen eksekusi untuk minggu berikutnya"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen dibuat"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat dokumen terakhir diperbarui"
+        }
+      },
+      "required": [
+        "ownerId",
+        "mingguTanggal",
+        "apaYangBerhasil",
+        "apaYangBelumBerhasil",
+        "hambatanUtama",
+        "perbaikanSolusi",
+        "komitmenMingguDepan",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workbookSettings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkbookSettings" },
+      "description": "Pengaturan workbook per pengguna P3H (document ID sama dengan UID pengguna)."
+    },
+    "/publicIntakeLinks/{token}": {
+      "schema": { "$ref": "#/entities/PublicIntakeLink" },
+      "description": "Token tautan formulir publik milik P3H untuk menerima pendaftaran mandiri calon PU (tanpa PII)."
+    },
+    "/prospects/{prospectId}": {
+      "schema": { "$ref": "#/entities/Prospect" },
+      "description": "Koleksi Database & Prospek Pelaku Usaha (berisi PII, baca/ubah/hapus ketat khusus pemilik; create publik hanya via token aktif)."
+    },
+    "/dailyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Koleksi Log Aktivitas Harian P3H milik pengguna."
+    },
+    "/weeklyPlans/{planId}": {
+      "schema": { "$ref": "#/entities/WeeklyPlan" },
+      "description": "Koleksi Rencana Mingguan P3H milik pengguna."
+    },
+    "/weeklyEvaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/WeeklyEvaluation" },
+      "description": "Koleksi Evaluasi Mingguan P3H milik pengguna."
+    }
+  }
+}

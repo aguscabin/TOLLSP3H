@@ -1,0 +1,424 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3 & Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerData(data) {
+      return isSignedIn() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isValidInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function hasValidProspectRef(prospectId) {
+      return prospectId == '' || (
+        isValidId(prospectId) &&
+        exists(/databases/$(database)/documents/prospects/$(prospectId)) &&
+        get(/databases/$(database)/documents/prospects/$(prospectId)).data.ownerId == request.auth.uid
+      );
+    }
+
+    function hasValidActiveIntakeLink(token, targetOwnerId) {
+      return isValidId(token) &&
+        exists(/databases/$(database)/documents/publicIntakeLinks/$(token)) &&
+        get(/databases/$(database)/documents/publicIntakeLinks/$(token)).data.active == true &&
+        get(/databases/$(database)/documents/publicIntakeLinks/$(token)).data.ownerId == targetOwnerId;
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints (Pillar 2 - synchronized with firebase-blueprint.json)
+    // =========================================================================
+
+    function isValidWorkbookSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'periode', 'targetShBulanan', 'prinsipKerja',
+          'namaP3hDefault', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'periode', 'targetShBulanan', 'prinsipKerja',
+          'namaP3hDefault', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.periode, 1, 60) &&
+        isValidInt(data.targetShBulanan, 0, 100000) &&
+        isValidString(data.prinsipKerja, 0, 300) &&
+        isValidString(data.namaP3hDefault, 0, 120) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicIntakeLink(data) {
+      return data.keys().hasAll([
+          'ownerId', 'p3hDisplayName', 'defaultArea', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'p3hDisplayName', 'defaultArea', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.p3hDisplayName, 0, 120) &&
+        isValidString(data.defaultArea, 0, 150) &&
+        data.active is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProspectShape(data) {
+      return data.keys().hasAll([
+          'ownerId', 'nik', 'namaKtp', 'tanggalLahir', 'alamatKtp', 'kodePos',
+          'email', 'noWa', 'alamatUsaha', 'noNib', 'noKbli', 'mulaiUsaha',
+          'modalUsaha', 'namaUsaha', 'daftarProduk', 'namaKontak', 'areaWilayah',
+          'sudahDihubungi', 'prioritas', 'potensiCatatan', 'tindakLanjut',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'intakeToken', 'nik', 'namaKtp', 'tanggalLahir', 'alamatKtp', 'kodePos',
+          'email', 'noWa', 'alamatUsaha', 'noNib', 'noKbli', 'mulaiUsaha',
+          'modalUsaha', 'namaUsaha', 'daftarProduk', 'namaKontak', 'areaWilayah',
+          'sudahDihubungi', 'prioritas', 'potensiCatatan', 'tindakLanjut',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        (!('intakeToken' in data) || (data.intakeToken is string && data.intakeToken.size() <= 128 && (data.intakeToken == '' || isValidId(data.intakeToken)))) &&
+        isValidString(data.nik, 0, 32) &&
+        isValidString(data.namaKtp, 1, 150) &&
+        isValidString(data.tanggalLahir, 0, 30) &&
+        isValidString(data.alamatKtp, 0, 400) &&
+        isValidString(data.kodePos, 0, 20) &&
+        isValidString(data.email, 0, 150) &&
+        isValidString(data.noWa, 0, 40) &&
+        isValidString(data.alamatUsaha, 0, 400) &&
+        isValidString(data.noNib, 0, 50) &&
+        isValidString(data.noKbli, 0, 50) &&
+        isValidString(data.mulaiUsaha, 0, 50) &&
+        isValidNumber(data.modalUsaha, 0, 1000000000000) &&
+        isValidString(data.namaUsaha, 1, 180) &&
+        isValidString(data.daftarProduk, 0, 2000) &&
+        isValidString(data.namaKontak, 0, 150) &&
+        isValidString(data.areaWilayah, 0, 150) &&
+        (data.sudahDihubungi in ['Belum', 'Sudah']) &&
+        (data.prioritas in ['Tinggi', 'Sedang', 'Rendah']) &&
+        isValidString(data.potensiCatatan, 0, 1000) &&
+        isValidString(data.tindakLanjut, 0, 500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProspect(data) {
+      return isValidProspectShape(data) &&
+        data.ownerId == request.auth.uid;
+    }
+
+    function isValidPublicProspect(data) {
+      return isValidProspectShape(data) &&
+        ('intakeToken' in data) &&
+        isValidId(data.intakeToken) &&
+        data.sudahDihubungi == 'Belum' &&
+        data.prioritas == 'Sedang' &&
+        data.namaKontak == '' &&
+        data.potensiCatatan == 'Diisi mandiri oleh Calon PU melalui link formulir.' &&
+        data.tindakLanjut == 'Verifikasi kelengkapan data & hubungi Calon PU';
+    }
+
+    function isValidDailyLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'tanggal', 'namaP3h', 'prospectId', 'namaUsahaPu',
+          'namaKontakPu', 'area', 'aktivitas', 'jenisAktivitas', 'hasilStatus',
+          'kendalaCatatan', 'shTerbit', 'rencanaTindakLanjut', 'mingguKe',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'tanggal', 'namaP3h', 'prospectId', 'namaUsahaPu',
+          'namaKontakPu', 'area', 'aktivitas', 'jenisAktivitas', 'hasilStatus',
+          'kendalaCatatan', 'shTerbit', 'rencanaTindakLanjut', 'mingguKe',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.tanggal, 1, 20) &&
+        isValidString(data.namaP3h, 0, 120) &&
+        (data.prospectId == '' || isValidId(data.prospectId)) &&
+        isValidString(data.namaUsahaPu, 1, 180) &&
+        isValidString(data.namaKontakPu, 0, 150) &&
+        isValidString(data.area, 0, 150) &&
+        isValidString(data.aktivitas, 1, 500) &&
+        (data.jenisAktivitas in [
+          'Mencari Prospek',
+          'Menghubungi PU',
+          'Kunjungan',
+          'Verifikasi',
+          'Edukasi',
+          'Follow Up',
+          'Pendampingan Dokumen'
+        ]) &&
+        (data.hasilStatus in [
+          'Berminat',
+          'Proses Dokumen',
+          'Verval Selesai',
+          'Menunggu Sidang Fatwa',
+          'SH Terbit',
+          'Perlu Follow Up',
+          'Tidak Berminat'
+        ]) &&
+        isValidString(data.kendalaCatatan, 0, 1000) &&
+        isValidInt(data.shTerbit, 0, 1000) &&
+        isValidString(data.rencanaTindakLanjut, 0, 500) &&
+        isValidInt(data.mingguKe, 1, 5) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyPlan(data) {
+      return data.keys().hasAll([
+          'ownerId', 'mingguKe', 'mingguLabel', 'periode', 'targetSh',
+          'realisasiShManual', 'targetAktivitasUtama', 'fokusWilayahPu',
+          'catatanEvaluasi', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'mingguKe', 'mingguLabel', 'periode', 'targetSh',
+          'realisasiShManual', 'targetAktivitasUtama', 'fokusWilayahPu',
+          'catatanEvaluasi', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidInt(data.mingguKe, 1, 5) &&
+        isValidString(data.mingguLabel, 1, 40) &&
+        isValidString(data.periode, 0, 80) &&
+        isValidInt(data.targetSh, 0, 10000) &&
+        isValidInt(data.realisasiShManual, 0, 10000) &&
+        isValidString(data.targetAktivitasUtama, 0, 500) &&
+        isValidString(data.fokusWilayahPu, 0, 400) &&
+        isValidString(data.catatanEvaluasi, 0, 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyEvaluation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'mingguTanggal', 'apaYangBerhasil', 'apaYangBelumBerhasil',
+          'hambatanUtama', 'perbaikanSolusi', 'komitmenMingguDepan',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'mingguTanggal', 'apaYangBerhasil', 'apaYangBelumBerhasil',
+          'hambatanUtama', 'perbaikanSolusi', 'komitmenMingguDepan',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidString(data.mingguTanggal, 1, 100) &&
+        isValidString(data.apaYangBerhasil, 0, 1500) &&
+        isValidString(data.apaYangBelumBerhasil, 0, 1500) &&
+        isValidString(data.hambatanUtama, 0, 1500) &&
+        isValidString(data.perbaikanSolusi, 0, 1500) &&
+        isValidString(data.komitmenMingguDepan, 0, 1500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /workbookSettings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidWorkbookSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidWorkbookSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'periode', 'targetShBulanan', 'prinsipKerja', 'namaP3hDefault', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /publicIntakeLinks/{token} {
+      // Single-doc get by secret token only (non-PII form metadata); list strictly restricted to owner
+      allow get: if isValidId(token);
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isVerifiedUser()
+        && isValidId(token)
+        && isValidPublicIntakeLink(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(token)
+        && isValidPublicIntakeLink(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'p3hDisplayName', 'defaultArea', 'active', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(token) && isOwnerData(existing());
+    }
+
+    match /prospects/{prospectId} {
+      // Strict PII isolation: reads, updates, deletes exclusively for authenticated P3H owner
+      allow get: if isSignedIn() && isValidId(prospectId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isValidId(prospectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          // Path 1: Authenticated P3H creating directly
+          (
+            isVerifiedUser()
+            && isValidProspect(incoming())
+          ) ||
+          // Path 2: Prospective PU submitting Point 1 & 2 via an active P3H intake token
+          (
+            isValidPublicProspect(incoming())
+            && hasValidActiveIntakeLink(incoming().intakeToken, incoming().ownerId)
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(prospectId)
+        && isValidProspect(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Quick status/priority update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sudahDihubungi', 'prioritas', 'tindakLanjut', 'updatedAt'
+          ]) ||
+          // Action 2: Full prospect detail update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nik', 'namaKtp', 'tanggalLahir', 'alamatKtp', 'kodePos',
+            'email', 'noWa', 'alamatUsaha', 'noNib', 'noKbli', 'mulaiUsaha',
+            'modalUsaha', 'namaUsaha', 'daftarProduk', 'namaKontak', 'areaWilayah',
+            'sudahDihubungi', 'prioritas', 'potensiCatatan', 'tindakLanjut', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(prospectId) && isOwnerData(existing());
+    }
+
+    match /dailyLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidDailyLog(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && hasValidProspectRef(incoming().prospectId);
+      allow update: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidDailyLog(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().prospectId == existing().prospectId ||
+          hasValidProspectRef(incoming().prospectId)
+        )
+        && (
+          // Action 1: Update status / SH Terbit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'hasilStatus', 'shTerbit', 'kendalaCatatan', 'rencanaTindakLanjut', 'updatedAt'
+          ]) ||
+          // Action 2: Full log edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'tanggal', 'namaP3h', 'prospectId', 'namaUsahaPu', 'namaKontakPu',
+            'area', 'aktivitas', 'jenisAktivitas', 'hasilStatus', 'kendalaCatatan',
+            'shTerbit', 'rencanaTindakLanjut', 'mingguKe', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(logId) && isOwnerData(existing());
+    }
+
+    match /weeklyPlans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidWeeklyPlan(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(planId)
+        && isValidWeeklyPlan(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mingguKe', 'mingguLabel', 'periode', 'targetSh', 'realisasiShManual',
+          'targetAktivitasUtama', 'fokusWilayahPu', 'catatanEvaluasi', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(planId) && isOwnerData(existing());
+    }
+
+    match /weeklyEvaluations/{evalId} {
+      allow get: if isSignedIn() && isValidId(evalId) && isOwnerData(existing());
+      allow list: if isSignedIn() && isOwnerData(existing());
+      allow create: if isVerifiedUser()
+        && isValidId(evalId)
+        && isValidWeeklyEvaluation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(evalId)
+        && isValidWeeklyEvaluation(incoming())
+        && isOwnerData(existing())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'mingguTanggal', 'apaYangBerhasil', 'apaYangBelumBerhasil',
+          'hambatanUtama', 'perbaikanSolusi', 'komitmenMingguDepan', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(evalId) && isOwnerData(existing());
+    }
+  }
+}
