@@ -170,20 +170,10 @@ export function ShareIntakeModal({
     }
   }
 
-  async function handleNativeShare() {
-    if (!shareUrl || typeof navigator === 'undefined' || !navigator.share) return;
-    try {
-      await navigator.share({
-        title: 'Form Data Calon Pelaku Usaha',
-        text: buildWaInviteText(),
-      });
-    } catch {
-      // User cancelled native share sheet
-    }
-  }
-
-  const canNativeShare =
-    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  const waInviteText = shareUrl ? buildWaInviteText() : '';
+  const waDirectShareUrl = waInviteText
+    ? `https://wa.me/?text=${encodeURIComponent(waInviteText)}`
+    : '';
 
   const inputClass =
     'w-full px-3.5 py-2.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:border-[#1D5FA7] focus:ring-2 focus:ring-[#1D5FA7]/15 focus:outline-none';
@@ -275,15 +265,16 @@ export function ShareIntakeModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 pt-0.5">
-                  {canNativeShare ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleNativeShare()}
+                  {waDirectShareUrl ? (
+                    <a
+                      href={waDirectShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors cursor-pointer"
                     >
                       <MessageSquare className="w-4 h-4" />
-                      Kirim via WhatsApp / Share HP
-                    </button>
+                      Kirim via WhatsApp
+                    </a>
                   ) : null}
 
                   <button
