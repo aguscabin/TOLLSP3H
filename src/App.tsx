@@ -163,6 +163,7 @@ function WorkbookWorkspace() {
   const [seeding, setSeeding] = useState(false);
   const [prefillProspect, setPrefillProspect] = useState<Prospect | null>(null);
   const [databaseQuickSearch, setDatabaseQuickSearch] = useState('');
+  const [databaseOpenProspectId, setDatabaseOpenProspectId] = useState<string | null>(null);
   const [asyncError, setAsyncError] = useState<Error | null>(null);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [previewToken, setPreviewToken] = useState<string | null>(null);
@@ -304,6 +305,7 @@ function WorkbookWorkspace() {
     notifications.markAsRead(item.id);
     notifications.dismissToast();
     setDatabaseQuickSearch(item.namaUsaha);
+    setDatabaseOpenProspectId(item.id);
     setActiveSheet('database-pu');
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -628,7 +630,11 @@ function WorkbookWorkspace() {
                   prospects={prospects}
                   loading={dataLoading}
                   externalSearch={databaseQuickSearch}
-                  onClearExternalSearch={() => setDatabaseQuickSearch('')}
+                  externalOpenProspectId={databaseOpenProspectId}
+                  onClearExternalSearch={() => {
+                    setDatabaseQuickSearch('');
+                    setDatabaseOpenProspectId(null);
+                  }}
                   onUpdateProspect={updateProspect}
                   onQuickUpdateStatus={quickUpdateProspectStatus}
                   onDeleteProspect={deleteProspect}

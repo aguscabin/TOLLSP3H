@@ -1,17 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpDown,
+  Check,
   ClipboardPlus,
+  Copy,
   Download,
+  Eye,
+  LayoutList,
   MessageCircle,
   Pencil,
   Plus,
+  Printer,
   Search,
   Share2,
+  Table2,
   Trash2,
   X,
 } from 'lucide-react';
 import { SheetBanner } from './SheetBanner';
+import {
+  formatProspectCopyText,
+  parseProductList,
+  ProspectDetailModal,
+  ProspectPreviewCard,
+} from './ProspectDetailModal';
 import { downloadCsv } from '../lib/workbookService';
 import {
   FIELD_LIMITS,
@@ -29,6 +41,7 @@ interface DatabasePuSheetProps {
   prospects: Prospect[];
   loading: boolean;
   externalSearch?: string;
+  externalOpenProspectId?: string | null;
   onClearExternalSearch?: () => void;
   onUpdateProspect: (id: string, input: ProspectInput) => Promise<void>;
   onQuickUpdateStatus: (
@@ -55,6 +68,7 @@ export function DatabasePuSheet({
   prospects,
   loading,
   externalSearch,
+  externalOpenProspectId,
   onClearExternalSearch,
   onUpdateProspect,
   onQuickUpdateStatus,
@@ -70,6 +84,10 @@ export function DatabasePuSheet({
   const [sortKey, setSortKey] = useState<SortKey>('namaUsaha');
   const [sortAsc, setSortAsc] = useState(true);
 
+  const [viewMode, setViewMode] = useState<'table' | 'preview'>('table');
+  const [copiedAllPreview, setCopiedAllPreview] = useState(false);
+
+  const [viewing, setViewing] = useState<Prospect | null>(null);
   const [editing, setEditing] = useState<Prospect | null>(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
@@ -81,9 +99,15 @@ export function DatabasePuSheet({
       setFilterHubungi('Semua');
       setFilterPrioritas('Semua');
       setFilterArea('Semua');
+      if (externalOpenProspectId) {
+        const matched = prospects.find((item) => item.id === externalOpenProspectId);
+        if (matched) {
+          setViewing(matched);
+        }
+      }
       onClearExternalSearch?.();
     }
-  }, [externalSearch, onClearExternalSearch]);
+  }, [externalSearch, externalOpenProspectId, prospects, onClearExternalSearch]);
 
   const uniqueAreas = useMemo(() => {
     const set = new Set<string>();
@@ -184,6 +208,33 @@ export function DatabasePuSheet({
     downloadCsv('database_prospek_pu_p3h.csv', headers, rows);
   }
 
+  async function handleCopyAllFilteredPreview() {
+    if (filtered.length === 0) return;
+    const text = filtered
+      .map((item, idx) => formatProspectCopyText(item, idx))
+      .join('\n\n----------------------------------------\n\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAllPreview(true);
+      window.setTimeout(() => setCopiedAllPreview(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
+  }
+
+  const totalPreviewProducts = useMemo(
+    () => filtered.reduce((sum, p) => sum + parseProductList(p.daftarProduk).length, 0),
+    [filtered],
+  );
+  const totalPreviewModal = useMemo(
+    () => filtered.reduce((sum, p) => sum + (Number(p.modalUsaha) || 0), 0),
+    [filtered],
+  );
+  const viewingIndex = useMemo(
+    () => (viewing ? filtered.findIndex((item) => item.id === viewing.id) : -1),
+    [viewing, filtered],
+  );
+
   async function handleSaveEdit(e: React.FormEvent) {
     e.preventDefault();
     if (!editing) return;
@@ -250,6 +301,27 @@ export function DatabasePuSheet({
           <>
             <button
               type="button"
+              onClick={() => setViewMode((m) => (m === 'preview' ? 'table' : 'preview'))}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                viewMode === 'preview'
+                  ? 'text-white bg-[#0F2D5E] border-[#0F2D5E] hover:bg-[#173F80]'
+                  : 'text-[#0F2D5E] bg-slate-100 border-slate-200 hover:bg-slate-200/80'
+              }`}
+            >
+              {viewMode === 'preview' ? (
+                <>
+                  <Table2 className="w-3.5 h-3.5" />
+                  Kembali ke Tabel
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5" />
+                  Preview Data
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={onOpenShareModal}
               className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3.5 text-xs font-semibold text-[#1D5FA7] bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -302,6 +374,34 @@ export function DatabasePuSheet({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Mode Switcher: Tabel vs Preview Lengkap */}
+            <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-[30px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewMode === 'table'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                Tabel
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('preview')}
+                className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] sm:min-h-[30px] text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  viewMode === 'preview'
+                    ? 'bg-white text-[#0F2D5E] font-semibold shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                Preview
+              </button>
+            </div>
+
             <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-lg">
               {(['Semua', 'Belum', 'Sudah'] as const).map((status) => (
                 <button
@@ -355,6 +455,116 @@ export function DatabasePuSheet({
           </div>
         </div>
 
+        {viewMode === 'preview' ? (
+          <div className="p-4 sm:p-6 bg-[#F8FAFC] space-y-5">
+            {/* Clean Summary & Utility Bar for Full Preview Mode */}
+            <div className="bg-white border border-slate-200 rounded-xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span>
+                  Menampilkan{' '}
+                  <strong className="font-mono-tabular text-slate-900">{filtered.length}</strong>{' '}
+                  Pelaku Usaha
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span>
+                  <strong className="font-mono-tabular text-slate-900">
+                    {totalPreviewProducts}
+                  </strong>{' '}
+                  Total Produk
+                </span>
+                <span aria-hidden="true" className="text-slate-300">
+                  ·
+                </span>
+                <span>
+                  Total Modal{' '}
+                  <strong className="font-mono-tabular text-slate-900">
+                    {formatRupiah(totalPreviewModal)}
+                  </strong>
+                </span>
+              </div>
+
+              {filtered.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2 shrink-0 no-print">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyAllFilteredPreview()}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 text-xs font-semibold text-[#0F2D5E] bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    {copiedAllPreview ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        Semua Data Disalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Salin Semua ({filtered.length})
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] sm:min-h-[34px] px-3 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5 text-slate-500" />
+                    Cetak / PDF
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            {loading ? (
+              Array.from({ length: 2 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 animate-pulse"
+                >
+                  <div className="h-5 bg-slate-100 rounded w-1/3" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="h-10 bg-slate-100 rounded" />
+                    <div className="h-10 bg-slate-100 rounded" />
+                    <div className="h-10 bg-slate-100 rounded" />
+                  </div>
+                </div>
+              ))
+            ) : filtered.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl px-6 py-14 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  {prospects.length === 0
+                    ? 'Belum ada data Pelaku Usaha untuk ditampilkan.'
+                    : 'Tidak ada data PU yang cocok dengan filter.'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {prospects.length === 0
+                    ? 'Isi Form Data Calon PU atau bagikan link formulir ke calon PU.'
+                    : 'Ubah kata kunci pencarian atau reset filter di atas.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {filtered.map((p, idx) => (
+                  <ProspectPreviewCard
+                    key={p.id}
+                    prospect={p}
+                    index={idx}
+                    waHref={buildWhatsAppHref(p.noWa)}
+                    onOpenFocusPreview={(target) => setViewing(target)}
+                    onEdit={(target) => {
+                      setEditError(null);
+                      setEditing({ ...target });
+                    }}
+                    onCreateLog={(target) => onCreateLogForProspect(target)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+
         {/* Mobile Ergonomic Card View (< md) */}
         <div className="md:hidden divide-y divide-slate-200">
           {loading ? (
@@ -394,12 +604,16 @@ export function DatabasePuSheet({
               return (
                 <article key={p.id} className="p-4 space-y-3">
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setViewing(p)}
+                      className="min-w-0 text-left group cursor-pointer"
+                    >
                       <div className="flex items-center gap-2">
                         <span className="font-mono-tabular text-[11px] text-slate-400">
                           #{idx + 1}
                         </span>
-                        <h3 className="text-sm font-bold text-slate-900 truncate">
+                        <h3 className="text-sm font-bold text-slate-900 group-hover:text-[#1D5FA7] truncate">
                           {p.namaUsaha}
                         </h3>
                       </div>
@@ -409,10 +623,10 @@ export function DatabasePuSheet({
                       </p>
                       {p.intakeToken ? (
                         <p className="text-[11px] font-medium text-[#1D5FA7] mt-0.5">
-                          Masuk via Link Form PU
+                          Masuk via Link Form PU · Ketuk untuk detail lengkap
                         </p>
                       ) : null}
-                    </div>
+                    </button>
                     <span className="text-xs font-mono-tabular font-semibold text-slate-700 shrink-0">
                       {formatRupiah(p.modalUsaha)}
                     </span>
@@ -490,6 +704,15 @@ export function DatabasePuSheet({
 
                   {/* Mobile 44px Quick Action Row */}
                   <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setViewing(p)}
+                      className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-white bg-[#0F2D5E] hover:bg-[#173F80] rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Eye className="w-4 h-4 shrink-0" />
+                      Preview
+                    </button>
+
                     {waHref ? (
                       <a
                         href={waHref}
@@ -498,17 +721,18 @@ export function DatabasePuSheet({
                         className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
-                        Chat WA
+                        WA
                       </a>
                     ) : null}
 
                     <button
                       type="button"
                       onClick={() => onCreateLogForProspect(p)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 text-xs font-semibold text-[#0F2D5E] bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors cursor-pointer"
+                      aria-label={`Catat log ${p.namaUsaha}`}
+                      title="Catat Log"
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#0F2D5E] bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors cursor-pointer shrink-0"
                     >
-                      <ClipboardPlus className="w-4 h-4 shrink-0" />
-                      Catat Log
+                      <ClipboardPlus className="w-4 h-4" />
                     </button>
 
                     <button
@@ -669,12 +893,18 @@ export function DatabasePuSheet({
                       {idx + 1}
                     </td>
                     <td className="px-3.5 py-3 font-semibold text-slate-900 whitespace-nowrap">
-                      <div>{p.namaUsaha}</div>
-                      {p.intakeToken ? (
-                        <div className="text-[11px] font-normal text-[#1D5FA7]">
-                          via Link Form PU
-                        </div>
-                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setViewing(p)}
+                        className="text-left hover:text-[#1D5FA7] transition-colors cursor-pointer"
+                      >
+                        <div>{p.namaUsaha}</div>
+                        {p.intakeToken ? (
+                          <div className="text-[11px] font-normal text-[#1D5FA7]">
+                            via Link Form PU
+                          </div>
+                        ) : null}
+                      </button>
                     </td>
                     <td className="px-3.5 py-3 text-slate-800 whitespace-nowrap">
                       {p.namaKtp}
@@ -777,6 +1007,14 @@ export function DatabasePuSheet({
                       <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"
+                          onClick={() => setViewing(p)}
+                          title="Lihat detail lengkap data PU"
+                          className="p-1.5 text-[#0F2D5E] hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => onCreateLogForProspect(p)}
                           title="Catat aktivitas harian untuk PU ini"
                           className="p-1.5 text-[#1D5FA7] hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
@@ -807,7 +1045,33 @@ export function DatabasePuSheet({
             </tbody>
           </table>
         </div>
+          </>
+        )}
       </div>
+
+      {/* Full Detail Modal (Matches Form Sections 01, 02 & 03 with Prev/Next navigation) */}
+      {viewing ? (
+        <ProspectDetailModal
+          prospect={viewing}
+          currentIndex={viewingIndex >= 0 ? viewingIndex : undefined}
+          totalCount={viewingIndex >= 0 ? filtered.length : undefined}
+          onPrev={
+            viewingIndex > 0 ? () => setViewing(filtered[viewingIndex - 1]) : undefined
+          }
+          onNext={
+            viewingIndex >= 0 && viewingIndex < filtered.length - 1
+              ? () => setViewing(filtered[viewingIndex + 1])
+              : undefined
+          }
+          waHref={buildWhatsAppHref(viewing.noWa)}
+          onClose={() => setViewing(null)}
+          onEdit={(target) => {
+            setEditError(null);
+            setEditing({ ...target });
+          }}
+          onCreateLog={(target) => onCreateLogForProspect(target)}
+        />
+      ) : null}
 
       {/* Edit Modal (Bottom sheet on mobile, centered dialog on desktop) */}
       {editing ? (
