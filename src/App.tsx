@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   CalendarRange,
@@ -47,19 +47,34 @@ import type {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGate } from './components/AuthGate';
 import { DashboardSheet } from './components/DashboardSheet';
-import { FormPuSheet } from './components/FormPuSheet';
-import { DatabasePuSheet } from './components/DatabasePuSheet';
-import { DailyLogSheet } from './components/DailyLogSheet';
-import { WeeklyPlanSheet } from './components/WeeklyPlanSheet';
-import { WeeklyEvalSheet } from './components/WeeklyEvalSheet';
-import { PublicProspectForm } from './components/PublicProspectForm';
-import { ShareIntakeModal } from './components/ShareIntakeModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { IntakeToast, NotificationBell } from './components/NotificationBell';
 import {
   useIntakeNotifications,
   type IntakeNotificationItem,
 } from './hooks/useIntakeNotifications';
+
+const FormPuSheet = lazy(() =>
+  import('./components/FormPuSheet').then((m) => ({ default: m.FormPuSheet })),
+);
+const DatabasePuSheet = lazy(() =>
+  import('./components/DatabasePuSheet').then((m) => ({ default: m.DatabasePuSheet })),
+);
+const DailyLogSheet = lazy(() =>
+  import('./components/DailyLogSheet').then((m) => ({ default: m.DailyLogSheet })),
+);
+const WeeklyPlanSheet = lazy(() =>
+  import('./components/WeeklyPlanSheet').then((m) => ({ default: m.WeeklyPlanSheet })),
+);
+const WeeklyEvalSheet = lazy(() =>
+  import('./components/WeeklyEvalSheet').then((m) => ({ default: m.WeeklyEvalSheet })),
+);
+const PublicProspectForm = lazy(() =>
+  import('./components/PublicProspectForm').then((m) => ({ default: m.PublicProspectForm })),
+);
+const ShareIntakeModal = lazy(() =>
+  import('./components/ShareIntakeModal').then((m) => ({ default: m.ShareIntakeModal })),
+);
 
 interface SheetMeta {
   id: SheetId;
@@ -254,11 +269,19 @@ function WorkbookWorkspace() {
 
   if (previewToken) {
     return (
-      <PublicProspectForm
-        token={previewToken}
-        isPreview
-        onExitPreview={() => setPreviewToken(null)}
-      />
+      <Suspense
+        fallback={
+          <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm font-medium text-slate-500">
+            Memuat formulir...
+          </div>
+        }
+      >
+        <PublicProspectForm
+          token={previewToken}
+          isPreview
+          onExitPreview={() => setPreviewToken(null)}
+        />
+      </Suspense>
     );
   }
 
@@ -585,65 +608,73 @@ function WorkbookWorkspace() {
               />
             ) : null}
 
-            {activeSheet === 'form-pu' ? (
-              <FormPuSheet
-                onCreateProspect={(input) => createProspect(uid, input)}
-                onNavigate={handleNavigate}
-                onOpenShareModal={() => setShareModalOpen(true)}
-              />
-            ) : null}
+            <Suspense
+              fallback={
+                <div className="py-12 text-center text-sm font-medium text-slate-500">
+                  Memuat halaman...
+                </div>
+              }
+            >
+              {activeSheet === 'form-pu' ? (
+                <FormPuSheet
+                  onCreateProspect={(input) => createProspect(uid, input)}
+                  onNavigate={handleNavigate}
+                  onOpenShareModal={() => setShareModalOpen(true)}
+                />
+              ) : null}
 
-            {activeSheet === 'database-pu' ? (
-              <DatabasePuSheet
-                prospects={prospects}
-                loading={dataLoading}
-                externalSearch={databaseQuickSearch}
-                onClearExternalSearch={() => setDatabaseQuickSearch('')}
-                onUpdateProspect={updateProspect}
-                onQuickUpdateStatus={quickUpdateProspectStatus}
-                onDeleteProspect={deleteProspect}
-                onNavigate={handleNavigate}
-                onCreateLogForProspect={handleCreateLogForProspect}
-                onOpenShareModal={() => setShareModalOpen(true)}
-              />
-            ) : null}
+              {activeSheet === 'database-pu' ? (
+                <DatabasePuSheet
+                  prospects={prospects}
+                  loading={dataLoading}
+                  externalSearch={databaseQuickSearch}
+                  onClearExternalSearch={() => setDatabaseQuickSearch('')}
+                  onUpdateProspect={updateProspect}
+                  onQuickUpdateStatus={quickUpdateProspectStatus}
+                  onDeleteProspect={deleteProspect}
+                  onNavigate={handleNavigate}
+                  onCreateLogForProspect={handleCreateLogForProspect}
+                  onOpenShareModal={() => setShareModalOpen(true)}
+                />
+              ) : null}
 
-            {activeSheet === 'log-harian' ? (
-              <DailyLogSheet
-                logs={dailyLogs}
-                prospects={prospects}
-                defaultP3hName={settings.namaP3hDefault || user.displayName || ''}
-                loading={dataLoading}
-                prefillProspect={prefillProspect}
-                onClearPrefill={() => setPrefillProspect(null)}
-                onCreateLog={(input) => createDailyLog(uid, input)}
-                onUpdateLog={updateDailyLog}
-                onDeleteLog={deleteDailyLog}
-              />
-            ) : null}
+              {activeSheet === 'log-harian' ? (
+                <DailyLogSheet
+                  logs={dailyLogs}
+                  prospects={prospects}
+                  defaultP3hName={settings.namaP3hDefault || user.displayName || ''}
+                  loading={dataLoading}
+                  prefillProspect={prefillProspect}
+                  onClearPrefill={() => setPrefillProspect(null)}
+                  onCreateLog={(input) => createDailyLog(uid, input)}
+                  onUpdateLog={updateDailyLog}
+                  onDeleteLog={deleteDailyLog}
+                />
+              ) : null}
 
-            {activeSheet === 'rencana-mingguan' ? (
-              <WeeklyPlanSheet
-                uid={uid}
-                plans={weeklyPlans}
-                dailyLogs={dailyLogs}
-                targetShBulanan={settings.targetShBulanan}
-                onSavePlan={(planId, input) => upsertWeeklyPlan(uid, planId, input)}
-                onDistributeTarget={(plansToUpdate, monthlyTarget) =>
-                  distributeTargetAcrossWeeks(uid, plansToUpdate, monthlyTarget)
-                }
-              />
-            ) : null}
+              {activeSheet === 'rencana-mingguan' ? (
+                <WeeklyPlanSheet
+                  uid={uid}
+                  plans={weeklyPlans}
+                  dailyLogs={dailyLogs}
+                  targetShBulanan={settings.targetShBulanan}
+                  onSavePlan={(planId, input) => upsertWeeklyPlan(uid, planId, input)}
+                  onDistributeTarget={(plansToUpdate, monthlyTarget) =>
+                    distributeTargetAcrossWeeks(uid, plansToUpdate, monthlyTarget)
+                  }
+                />
+              ) : null}
 
-            {activeSheet === 'evaluasi-mingguan' ? (
-              <WeeklyEvalSheet
-                evaluations={weeklyEvaluations}
-                loading={dataLoading}
-                onCreateEvaluation={(input) => createWeeklyEvaluation(uid, input)}
-                onUpdateEvaluation={updateWeeklyEvaluation}
-                onDeleteEvaluation={deleteWeeklyEvaluation}
-              />
-            ) : null}
+              {activeSheet === 'evaluasi-mingguan' ? (
+                <WeeklyEvalSheet
+                  evaluations={weeklyEvaluations}
+                  loading={dataLoading}
+                  onCreateEvaluation={(input) => createWeeklyEvaluation(uid, input)}
+                  onUpdateEvaluation={updateWeeklyEvaluation}
+                  onDeleteEvaluation={deleteWeeklyEvaluation}
+                />
+              ) : null}
+            </Suspense>
           </main>
         </div>
       </div>
@@ -712,15 +743,17 @@ function WorkbookWorkspace() {
       />
 
       {shareModalOpen ? (
-        <ShareIntakeModal
-          uid={uid}
-          defaultP3hName={settings.namaP3hDefault || user.displayName || ''}
-          onClose={() => setShareModalOpen(false)}
-          onPreviewForm={(token) => {
-            setShareModalOpen(false);
-            setPreviewToken(token);
-          }}
-        />
+        <Suspense fallback={null}>
+          <ShareIntakeModal
+            uid={uid}
+            defaultP3hName={settings.namaP3hDefault || user.displayName || ''}
+            onClose={() => setShareModalOpen(false)}
+            onPreviewForm={(token) => {
+              setShareModalOpen(false);
+              setPreviewToken(token);
+            }}
+          />
+        </Suspense>
       ) : null}
     </div>
   );
@@ -739,7 +772,15 @@ export default function App() {
   return (
     <ErrorBoundary>
       {publicFormToken ? (
-        <PublicProspectForm token={publicFormToken} />
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm font-medium text-slate-500">
+              Memuat formulir...
+            </div>
+          }
+        >
+          <PublicProspectForm token={publicFormToken} />
+        </Suspense>
       ) : (
         <WorkbookWorkspace />
       )}
